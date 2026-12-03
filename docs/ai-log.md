@@ -3,6 +3,21 @@
 Every time you give an AI tool a significant prompt, add an entry. Three lines each.
 "Nothing was wrong" is allowed, but it is rarely true. Your instructor will read this.
 
+## Build 1 - Domain Core
+
+Prompt: Used starter repo files README.md and docs/build-1.md. Ran npm run demo and npm run benchmark to verify starter code.
+
+What AI / starter gave: errors.js with DomainError + code, ids.js using node:crypto, waitlistQueue.js as linked list with O(1) enqueue/dequeue, inventory.js with Map for O(1) lookup, demo.js story, benchmark-lookup.js.
+
+What I checked: 
+- demo shows Ada books 2, Bayo refused SOLD_OUT when asking for 2 with only 1 left, then books 1, seats 0, Chidi/Dayo join waitlist, Ada cancels freeing 2 seats.
+- benchmark: Array.find 898ms vs Map.get 0.55ms, Map ~1628x faster.
+- Why: Array.find is O(n) - checks one by one, grows with bookings. Map.get is O(1) - jumps straight by key, stays flat.
+- No array.shift() in waitlistQueue, no Math.random in ids.js.
+
+What was wrong / what I fixed: None in logic. I verified branch and PR process.
+Verified: PR check - demo + benchmark pass on build-1 branch.
+
 ## Build 2
 
 ### Prompt 1: Build 2 prompt (docs/build-2.md)
