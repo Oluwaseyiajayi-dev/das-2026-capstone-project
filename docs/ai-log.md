@@ -21,14 +21,20 @@ Verified: PR check - demo + benchmark pass on build-1 branch.
 ## Build 2
 
 ### Prompt 1: Build 2 prompt (docs/build-2.md)
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
-
-### Prompt 2:
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+- **What I asked:** Add `src/domain/sorting.js` (mergeSort, stable, no Array.sort),
+  `publishEvent` and `listEventSummaries` in `inventory.js`, `src/domain/eventSearch.js`
+  (filterEvents, sortEvents, searchEvents), tests for S02, S03, S04, S05, S06 and the
+  Queue, and an `npm test` script in `package.json`.
+- **What came back:** All six files plus the test script. mergeSort is stable and returns
+  a new array. filterEvents handles text, city, date range, maxPriceCents and
+  onlyAvailable. sortEvents breaks ties by title then id. searchEvents chains filter then
+  sort. 33 tests pass.
+- **What was wrong (or "nothing"):** The S04 acceptance criteria in `docs/build-2.md`
+  were a blank placeholder ("Written by you, in pairs") — no criteria meant no tests
+  could be written for unpublish. I wrote the three Given/When/Then criteria myself,
+  then added `unpublishEvent` to `inventory.js` (the function was missing entirely) and
+  added a dedicated `publishing and unpublishing (S04)` describe block in
+  `test/inventory.test.js` with one test per criterion. All 15 inventory tests pass.
 
 ## Build 3
 

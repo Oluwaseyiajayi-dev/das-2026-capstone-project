@@ -5,11 +5,13 @@ import {
   createEvent,
   addTier,
   publishEvent,
+  unpublishEvent,
   bookTickets,
   cancelBooking,
   joinWaitlist,
   offerNextOnWaitlist,
   findBookingByReference,
+  listEventSummaries,
   seatsLeft,
 } from '../src/domain/inventory.js';
 import { DomainError } from '../src/domain/errors.js';
@@ -49,6 +51,29 @@ describe('inventory', () => {
       const empty = createEvent(store, { title: 'Empty', city: 'Abuja', startsAt: '2026-12-06' });
       throwsCode(() => publishEvent(store, empty.id), 'INVALID_STATE');
       assert.equal(publishEvent(store, event.id).status, 'published');
+    });
+  });
+
+  describe('publishing and unpublishing (S04)', () => {
+    it('publishes a draft with tiers and shows it on the public list', () => {
+      const result = publishEvent(store, event.id);
+      assert.equal(result.status, 'published');
+      const titles = listEventSummaries(store).map((e) => e.title);
+      assert.ok(titles.includes('Test Event'));
+    });
+
+    it('unpublishes a published event and hides it from the public list', () => {
+      publishEvent(store, event.id);
+      unpublishEvent(store, event.id);
+      assert.equal(event.status, 'draft');
+      const titles = listEventSummaries(store).map((e) => e.title);
+      assert.ok(!titles.includes('Test Event'));
+    });
+
+    it('rejects publishing a draft with no tiers (INVALID_STATE)', () => {
+      const empty = createEvent(store, { title: 'Empty', city: 'Abuja', startsAt: '2026-12-06', organizerId: 'org-1' });
+      throwsCode(() => publishEvent(store, empty.id), 'INVALID_STATE');
+      assert.equal(empty.status, 'draft');
     });
   });
 
