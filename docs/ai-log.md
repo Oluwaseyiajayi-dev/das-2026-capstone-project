@@ -39,9 +39,20 @@ Verified: PR check - demo + benchmark pass on build-1 branch.
 ## Build 3
 
 ### Prompt 1: Build 3 prompt (docs/build-3.md)
-- **What I asked:** Add the architecture diagrams, booking state machine, Node HTTP router/server, configuration, startup script, and tests.
-- **What came back:** A layered architecture document, explicit booking transitions, static-file HTTP server, `/health` route, startup configuration, and `node:test` coverage.
-- **What was wrong (or "nothing"):** The first server draft relied on an implicit response/request property for HEAD handling and had redundant error-status logic; both were simplified. Added a regression test proving static requests cannot escape `public/`.
+- **What I asked:** Add `docs/architecture.md` with three Mermaid diagrams (layers, data
+  model, booking life cycle), `src/domain/bookingStateMachine.js` with states and
+  transitions, a router in `src/http/router.js`, a server in `src/http/app.js` using
+  `node:http` only, `src/config.js` (PORT + DATABASE_PATH from env), `src/server.js`,
+  and tests for every allowed and illegal booking transition, the router, and a real
+  HTTP request to `/health`.
+- **What came back:** All files listed above. Architecture has layer flowchart, ER
+  diagram and state diagram. State machine has 5 states, correct transitions, and throws
+  `INVALID_TRANSITION` for illegal moves. Server handles `/health`, JSON 404 for unknown
+  API paths, JSON 400 for bad JSON, and static files from `public/`. 11 tests pass.
+- **What was wrong (or "nothing"):** The first server draft relied on an implicit
+  property for HEAD handling and had redundant error-status logic; both were simplified.
+  Added a path-escape regression test proving static requests cannot escape `public/`
+  (e.g. `%2e%2e%2fREADME.md` returns 404, not the file).
 
 ## Build 4
 
