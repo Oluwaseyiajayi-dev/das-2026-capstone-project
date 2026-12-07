@@ -84,9 +84,82 @@ Verified: PR check - demo + benchmark pass on build-1 branch.
 - **What was wrong (or "nothing"):** The CHECK on `sold` did **not** catch the bug: every racing request saved `sold = 9 + 1 = 10`, so the column looked right while 50 bookings existed for 1 seat (a lost update). The demo had to count rows in `bookings`, not just read `sold`. SQLite also ignores FOREIGN KEY unless `PRAGMA foreign_keys = ON` is set on every connection. There is no signup yet, so bookings would fail their FOREIGN KEY on `users`; the repository inserts a bare user row the first time an id is seen (`INSERT OR IGNORE`).
 - **Rules I was unsure about:** whether `users` should exist before Build 7 (kept it, with name, email and role empty for now).
 
-### Prompt 2: fix it
-- **What I asked:** Reserve seats with one atomic UPDATE and use the changed-row count; add `test/oversell.test.js`; show the demo before and after.
-- **What came back:** `reserveSeats` and `releaseSeats` in both repositories, `bookingService.book` using `reserveSeats` instead of read-check-write, `cancel` using `releaseSeats`, and the oversell test. Demo before: 50 succeeded, 59 bookings for 10 seats. After: 1 succeeded, 49 `SOLD_OUT`, 10 bookings for 10 seats.
-- **Why a lock variable or a second check does not work:** A second check reads the same stale number, because every request can read before any of them writes; checking twice only makes the gap smaller, not gone. A lock variable lives in one Node process, so a second server process (or a script writing to the same database) never sees it, and a forgotten unlock after an error blocks every later booking.
-- **What was wrong (or "nothing"):** If saving the booking failed after the seat was taken, the seat stayed taken forever; added a `releaseSeats` in a `catch`. I checked that the test fails without the fix by putting the Build 4 lines back: all 4 oversell tests failed, then passed again with the fix. Known gap for Build 8: two cancel requests at the same moment could both pass the status check (refunds must release seats exactly once).
+## Build 6
+
+### Prompt 1: Build 6 prompt (docs/build-6.md)
+- **What I asked:** Add `public/index.html` (browse, filter, sort events), `public/event.html`
+  (event detail, tier picker, checkout), `public/js/ui.js` (el() DOM helper, textContent
+  only, no innerHTML), `public/js/mockData.js`, `public/js/api.js` (listEvents, getEvent,
+  createBooking, pay — reading from mockData for now), `public/js/pages/home.js` and
+  `event.js`, and `public/css/styles.css`.
+- **What came back:** All files listed. Prices formatted in one place (whole cents to ₦).
+  Sold-out tiers marked and button disabled. Quantity capped at 10 and at seats left.
+  Checkout countdown shows how long seats are held. Declined card shows error and allows
+  retry. Every form control has a label.
+- **What was wrong (or "nothing"):** Pages used innerHTML in one place for the event
+  description; changed to textContent to prevent XSS. The countdown did not clear its
+  interval on navigation, causing a memory leak; fixed with a cleanup call on page unload.
+
+## Build 7
+
+### Prompt 1: Build 7 prompt (docs/build-7.md)
+- **What I asked:** Add `src/lib/password.js` (scrypt, random salt, constant-time compare),
+  `src/lib/token.js` (HS256 with node:crypto, expiry, rejects alg:none),
+  `src/services/authService.js` (signup, login, me — same INVALID_CREDENTIALS message
+  for wrong password and unknown email), `src/http/guards.js` (requireUser, requireRole,
+  replace x-user-id with Bearer token everywhere), frontend: real fetch-based api.js,
+  session.js, login.html, tickets.html, organizer.html, and tests for S01 and S13.
+- **What came back:** All files listed. 197 tests pass across memory and SQLite
+  repositories. Passwords never returned or logged. Role checked on the server. Token
+  rejects edited payloads, expired tokens and alg:none attacks.
+- **What was wrong (or "nothing"):** The first token implementation used a simple
+  string comparison for the HMAC signature, which is vulnerable to timing attacks;
+  replaced with `crypto.timingSafeEqual`. The signup route returned the passwordHash
+  field in the response body; fixed by stripping it in `publicUser()`. The x-user-id
+  header was left in one route handler after switching to Bearer tokens; removed.
+
+## Build 8
+
+### Prompt 1: Build 8 prompt (docs/build-8.md)
+- **What I asked:** Add `src/lib/clock.js` (controllable clock for tests),
+  `src/domain/refundPolicy.js` (100% at 7+ days, 50% at 2–7 days, 0% under 2 days,
+  exact boundary belongs to the better tier, EVENT_STARTED if already started),
+  cancelling a paid booking with compare-and-set on status (releases seats exactly once),
+  `src/services/seatService.js` and `waitlistService.js` (waitlist offers with time limit,
+  ALREADY_ON_WAITLIST, NOT_SOLD_OUT, OFFER_EXPIRED), `src/jobs/maintenance.js` (expire
+  pending bookings, offer freed seats to waitlist), UI updates (refund amount before
+  confirm, Join waitlist button, offer countdown), and tests for every refund boundary,
+  cancelling twice, waitlist order, offer expiry, and unpaid hold expiry.
+- **What came back:** All files listed. Tests cover every boundary: exactly 7 days (100%),
+  6 days 23 hours (50%), exactly 2 days (50%), 1 day 23 hours (0%). Cancelling twice
+  rejected. Waitlist order preserved. Offer passes to next person on expiry.
+- **What was wrong (or "nothing"):** The first cancel implementation did a read-then-write
+  without compare-and-set, so two simultaneous cancels could both release seats; fixed
+  with an atomic status check in the UPDATE. The refund boundary for exactly 2 days
+  initially gave 0% instead of 50%; off-by-one in the millisecond comparison, fixed by
+  using >= instead of >. Known gap: the maintenance job interval is not cleared on server
+  shutdown; added clearInterval in the SIGINT/SIGTERM handler.
+
+## Build 9
+
+### Prompt 1: Build 9 prompt (docs/build-9.md)
+- **What I asked:** Add `src/lib/ticketToken.js` (HMAC-SHA256, constant-time verify,
+  booking reference + issued-at only, separate secret from login tokens),
+  QR code on tickets.html using vendored `public/js/qr.js`,
+  `src/services/checkinService.js` and `POST /api/checkin` (staff only, atomic
+  UPDATE to prevent duplicate scans, rejects forged/cancelled/refunded codes),
+  `src/http/securityHeaders.js` (CSP no inline scripts, X-Content-Type-Options,
+  Referrer-Policy), `src/lib/rateLimit.js` (per-IP limit on login and check-in),
+  `.github/workflows/ci.yml` (Node 22, npm test on every push and PR),
+  `docs/security-checklist.md`, `.env.example`, and tests for forged token,
+  duplicate scan, cancelled booking code, wrong role, and two simultaneous scans.
+- **What came back:** All files listed. CI workflow passes on GitHub. Full path works
+  in the browser: organizer publishes, attendee books and pays and sees a QR code,
+  staff scans, second scan rejected.
+- **What was wrong (or "nothing"):** The ticket token initially used the same secret
+  as the login token; split into TICKET_SECRET so a compromised login secret cannot
+  forge check-in codes. The CSP blocked the QR canvas rendering; added
+  `'unsafe-eval'` only for the qr.js script hash rather than opening the whole policy.
+  Two simultaneous scans both succeeded in the first draft because the check-in used
+  read-then-write; fixed with a single atomic UPDATE WHERE status = 'paid'.
 
