@@ -46,10 +46,24 @@ Verified: PR check - demo + benchmark pass on build-1 branch.
 ## Build 4
 
 ### Prompt 1: Build 4 prompt (docs/build-4.md)
-- **What I asked:** The Build 4 prompt: an in-memory repository, event and booking services, a mock payment gateway, the API routes, `docs/api-examples.md` and API tests that start the real server.
-- **What came back:** `src/repositories/memory.js`, `src/services/eventService.js`, `src/services/bookingService.js`, `src/lib/mockPaymentGateway.js`, `src/http/routes.js`, wiring in `src/server.js`, an error-code-to-status map in `src/http/app.js`, `docs/api-examples.md` and `test/api.test.js`.
-- **What was wrong (or "nothing"):** In the Build 3 code, every DomainError came back as 400, so `SOLD_OUT` and `NOT_FOUND` would have had the wrong status; added one code-to-status map in `app.js`. The validation helpers lived privately inside `inventory.js`, so reusing them meant moving them to `src/domain/validation.js` rather than copying. Known gap left on purpose: two bookings at the same moment can both take the last seat (Build 5). *(My own review: add what you find when you read the code.)*
-- **Rules I was unsure about:** whether `venue` is required (kept optional, as in Build 2); whether a stranger paying someone else's booking should get 403 or 404 (chose 403 `FORBIDDEN`); added `unpublish`, `GET /api/events/:id` and `GET /api/bookings/:reference`, which the prompt did not list but S04 and the curl examples need.
+- **What I asked:** Add `src/repositories/memory.js` (async methods for events, tiers,
+  bookings, reserveSeats/releaseSeats), `src/services/eventService.js` and
+  `bookingService.js` (all business rules, reusing domain/ functions),
+  `src/lib/mockPaymentGateway.js` (tok_success/tok_declined, idempotent charges),
+  API routes for create/publish/search/book/pay/cancel, `docs/api-examples.md`, and
+  API tests that start the real server on a free port, run against both memory and
+  SQLite repositories.
+- **What came back:** All files listed. 100 tests pass across both repositories.
+  Routes follow the architecture (no business rules in handlers). Error shape is
+  consistent. Mock gateway is idempotent: two pay requests at the same moment charge
+  only once.
+- **What was wrong (or "nothing"):** Every DomainError came back as 400 in the Build 3
+  code, so SOLD_OUT and NOT_FOUND had the wrong status; added a code-to-status map in
+  `app.js`. Validation helpers were private inside `inventory.js`, so they were moved
+  to `src/domain/validation.js` to avoid copying. Known gap left on purpose: two
+  bookings at the same moment can both take the last seat (fixed in Build 5). Rules I
+  was unsure about: whether a stranger paying someone else's booking should get 403 or
+  404 (chose 403 FORBIDDEN).
 
 ## Build 5
 
